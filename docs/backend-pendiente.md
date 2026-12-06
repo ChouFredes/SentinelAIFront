@@ -1,6 +1,6 @@
 # Backend: integrado y pendiente
 
-El front no modifica el backend (`justicepaladin/SentinelAI`, rama 75). Lo que falta se mockea en el BFF (`lib/api/mocks/`) y se registra acá.
+El front no modifica el backend (`justicepaladin/SentinelAI`, rama 100). Lo que falta se mockea en el BFF (`lib/api/mocks/`) y se registra acá.
 Los esquemas viven en `lib/api/schemas.ts`; si el contrato cambia, se actualiza ahí primero.
 
 `lib/server/backend-support.ts` marca qué endpoints existen. Los que están en `false` responden con mock **aunque `SENTINEL_USE_MOCKS=false`**; al implementarse, basta pasarlos a `true`.
@@ -15,6 +15,7 @@ Los esquemas viven en `lib/api/schemas.ts`; si el contrato cambia, se actualiza 
 | `GET /quarantines` | cuarentenas activas, botón Revertir |
 | `GET /alerts/{id}` | detalle de alerta |
 | `GET /alerts` con `since`, `until`, `unrecognized_device`, `before_id`, `limit` | listado, paginación, Dispositivos y resumen |
+| `GET /sensors/{id}/recent-flows?limit=` | Datos transmitidos (RF-06): el BFF lo expone como `/api/sensors/{id}/flows` y deja solo las características numéricas |
 
 Notas de contrato que el panel respeta:
 
@@ -28,33 +29,36 @@ Notas de contrato que el panel respeta:
 
 | Endpoint | Detalle | Hoy en el BFF |
 |---|---|---|
-| `GET /sensors/{sensor_id}/flows?limit=20` | `FlowSample[]`: `{ source_ip, destination_ip, destination_port, features }` (RF-06) | Siempre mock; en modo real Datos transmitidos envuelve la muestra en "pendiente" |
 | `GET /sites/{site_id}/summary?hours=24` | `SiteSummary`: `total_alerts`, `by_severity`, `by_hour[]`, `top_sources[]`, `flows_analyzed` | Se calcula en `lib/server/summary.ts` con las alertas del período (desde `since`, paginadas por `before_id`, tope de 5000 filas) y la suma de `flow_count` de los sensores |
-| Destinatarios de notificaciones por severidad (RF-08) | Sin definir | Se dibuja deshabilitado |
 
-## Cosas de los wireframes que el backend no soporta
+Los destinatarios de notificaciones por severidad salieron del alcance de la tesis final: el panel no los muestra.
 
-El front las dibuja **deshabilitadas con badge "pendiente"** (`components/pending-feature.tsx`); no simula ninguna escritura.
+## Cosas de los wireframes que no se muestran
 
-- **Marcar falso positivo** (wf2): no hay modelo ni endpoint.
+Los wireframes dibujan algunas cosas que el backend no soporta. El panel no las muestra (antes se dibujaban deshabilitadas con "pendiente"):
+
+- **Marcar falso positivo** (wf2): no hay modelo ni endpoint. Una cuarentena se revierte con "Revertir".
 - **Características con mayor error de reconstrucción** (wf2): `AlertView` no trae el error por feature.
 - **Descripción por CIDR** en el inventario (wf3, wf5): `known_devices` es `string[]` sin metadatos.
-- **Nombre y estado de dispositivo** Nuevo / Aprobado / Sospechoso (wf5): no existe entidad "dispositivo".
-- **Suspender respuesta activa si el enlace está degradado** (wf3): el backend lo hace siempre; no hay flag configurable.
+- **Nombre y estado de dispositivo** Nuevo / Aprobado / Sospechoso (wf5): no existe entidad "dispositivo"; se agrupan las alertas por IP.
+- **Suspender respuesta activa si el enlace está degradado** (wf3): el backend lo hace siempre; la pantalla lo explica como texto, no como opción.
 - **Volumen transmitido por hora** (wf4): solo existe `flow_count` total en la telemetría del sensor.
-- **Duración de la cuarentena** (wf3): fija en 60 s, solo lectura.
 - **"Guardar versión"** (wf3): no hay versionado de configuración; se guarda con `PUT /sites/{id}/config`.
-- **Destinatarios de notificaciones por severidad** (RF-08, wf3): sin definir en el backend.
+
+Otras decisiones de la pantalla:
+
+- **Duración de la cuarentena** (wf3): fija en 60 s, solo lectura.
 - **Estado de la alerta** (wf1: "Cuarentena activa", "Revertida (manual)", "Suspendida: enlace degradado"): no es un campo; el front lo deriva de los flags de `AlertView`, las cuarentenas activas y `mitigation_events` (`lib/domain.ts → deriveAlertState`).
 
-## Severidades y mitigación (semántica de `/ingest`, rama 75)
+## Severidades y mitigación (semántica de `/ingest`, doble umbral desde la rama 90)
 
 El backend tiene tres severidades (`warning`, `high`, `critical`); el panel las muestra como Advertencia / Alta / Crítica. Los wireframes dibujan cuatro (Media/Baja); no se inventa un nivel que el backend no emite.
 
-- `anomaly = mse > umbral del sitio` (`custom_mse_threshold` o τ).
-- `critical` si `mse ≥ max(3τ, 3 × umbral del sitio)`; `high` si es anomalía no crítica; `warning` si **no** es anomalía y la alerta existe solo por `unrecognized_device` o `link_degraded`.
-- Hay respuesta activa solo ante anomalía, con `active_response_enabled` y sin modo informativo ni enlace degradado. Se aíslan también las IP privadas; solo se excluyen IPv6, loopback, no especificada, multicast y link-local.
-- La regla de iptables es global (por IP, no por sitio). Si la IP ya estaba aislada, la alerta queda con `mitigation_applied=true` **sin** APPLY nuevo, aunque la cuarentena la haya abierto otro sitio. El panel la muestra como "Bloqueada (cuarentena previa)" (cuarentena del mismo sitio) o "Bloqueada (cuarentena de otro sitio)", sin botón Revertir: la cuarentena se revierte desde la alerta que la originó.
+- Umbrales por defecto, calibrados con el error benigno del lunes de CIC-IDS2017: τa (alerta) = P90 = `4.122895188629627e-05`; τb (bloqueo) = P99,9 = `0.0014348300639540836` (`SENTINEL_CRITICAL_MSE` en el backend).
+- `anomaly = mse > umbral del sitio` (`custom_mse_threshold` o τa).
+- `critical` si `mse ≥ max(τb, 3 × umbral del sitio)`; `high` si es anomalía no crítica; `warning` si **no** es anomalía y la alerta existe solo por `unrecognized_device` o `link_degraded`.
+- Hay respuesta activa **solo ante una crítica**, con `active_response_enabled` y sin modo informativo ni enlace degradado. Una alta se registra y se avisa, pero no bloquea. Se aíslan también las IP privadas; solo se excluyen IPv6, loopback, no especificada, multicast y link-local.
+- La regla de iptables es global (por IP, no por sitio). Si la IP ya estaba aislada, la alerta crítica queda con `mitigation_applied=true` **sin** APPLY nuevo, aunque la cuarentena la haya abierto otro sitio. El panel la muestra como "Bloqueada (cuarentena previa)" (cuarentena del mismo sitio) o "Bloqueada (cuarentena de otro sitio)", sin botón Revertir: la cuarentena se revierte desde la alerta que la originó.
 
 ## Despliegue
 

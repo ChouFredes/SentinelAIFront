@@ -33,7 +33,7 @@ export default function ConfiguracionPage() {
         title={`Configuración: ${current?.name ?? "…"}`}
         description="Modo de operación, umbral de anomalía e inventario de dispositivos del sitio."
         actions={
-          <Button variant="outline" size="sm" render={<Link href={`/sitios/${selected}`} />}>
+          <Button variant="outline" size="sm" nativeButton={false} render={<Link href={`/sitios/${selected}`} />}>
             Ver sitio
           </Button>
         }

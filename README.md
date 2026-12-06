@@ -29,13 +29,13 @@ Con `SENTINEL_USE_MOCKS=true` alcanza con las dos primeras variables.
 - **BFF**: el navegador nunca habla con FastAPI. Los route handlers de `app/api/*` hacen de proxy, agregan `Authorization: Bearer` del lado servidor y validan las respuestas con Zod (`lib/server/sentinel.ts`). El token admin no llega al navegador.
 - **Login**: contraseña de panel → cookie `httpOnly` firmada con HMAC (`lib/session.ts`). `proxy.ts` protege las páginas y `/api/*` (401 JSON para la API, redirección a `/login` para las páginas).
 - **Esquemas**: `lib/api/schemas.ts` replica los modelos del backend. Si el backend cambia, se actualiza ahí primero.
-- **Mocks**: los endpoints que todavía no existen en el backend responden siempre con mock (`lib/server/backend-support.ts`). La lista para Facundo está en [`docs/backend-pendiente.md`](docs/backend-pendiente.md).
+- **Mocks**: `SENTINEL_USE_MOCKS=true` responde todo con datos simulados; con el backend real (rama 100) todos los endpoints del panel son reales (`lib/server/backend-support.ts`). La lista para Facundo está en [`docs/backend-pendiente.md`](docs/backend-pendiente.md).
 - **Datos en el cliente**: todo pasa por `lib/api/client.ts` y los hooks de `lib/api/queries.ts`.
 - Fechas en `America/Argentina/Buenos_Aires` (`lib/format.ts`).
 
 ## Pantallas
 
-Resumen · Alertas (con Revertir) y detalle · Sitios y configuración · Dispositivos no reconocidos · Datos transmitidos · Auditoría. Lo que está en los wireframes (`docs/wireframes/`) pero el backend no soporta se muestra deshabilitado con el aviso "pendiente".
+Resumen · Alertas (con Revertir) y detalle · Sitios y configuración · Dispositivos no reconocidos · Datos transmitidos · Auditoría. Lo que está en los wireframes (`docs/wireframes/`) pero el backend no soporta no se muestra (lista en [`docs/backend-pendiente.md`](docs/backend-pendiente.md)).
 
 ## Scripts
 

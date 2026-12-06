@@ -3,19 +3,17 @@
 import * as React from "react"
 import { Plus, X } from "lucide-react"
 import { toast } from "sonner"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { PendingFeature } from "@/components/pending-feature"
 import { QueryState } from "@/components/query-state"
 import { ApiError } from "@/lib/api/client"
 import { useSiteConfig, useUpdateSiteConfig } from "@/lib/api/queries"
 import type { SiteConfigUpdate, SiteConfigView } from "@/lib/api/schemas"
 import { CIDR_ERROR_MESSAGE, MAX_KNOWN_DEVICES, normalizeCidr, validateNewCidr } from "@/lib/cidr"
-import { QUARANTINE_SECONDS, TAU, parseThreshold } from "@/lib/domain"
-import { formatTau } from "@/lib/format"
+import { ALERT_THRESHOLD, BLOCK_THRESHOLD, QUARANTINE_SECONDS, parseThreshold } from "@/lib/domain"
+import { formatThreshold } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 function Segmented<T extends string>({
@@ -137,18 +135,18 @@ function ConfigFields({ config, siteId }: { config: SiteConfigView; siteId: numb
             description={
               active && informative
                 ? "Habilitada, pero el modo informativo impide bloquear: pasá a modo Activo para aplicar cuarentenas."
-                : "Cuando está habilitada y el modo es Activo, las anomalías graves disparan una cuarentena con iptables."
+                : "Cuando está habilitada y el modo es Activo, las alertas críticas (MSE desde el umbral de bloqueo) disparan una cuarentena de 60 s con iptables."
             }
           />
 
           <div className="flex flex-col gap-2">
-            <Label htmlFor="threshold">Umbral de anomalía (MSE)</Label>
+            <Label htmlFor="threshold">Umbral de alerta (MSE)</Label>
             <Input
               id="threshold"
               inputMode="decimal"
               value={thresholdText}
               onChange={(e) => setThresholdText(e.target.value)}
-              placeholder={`${formatTau(TAU)} (τ global)`}
+              placeholder={`${formatThreshold(ALERT_THRESHOLD)} (τa global)`}
               aria-invalid={thresholdInvalid || undefined}
               aria-describedby="threshold-help"
               className="max-w-xs font-mono"
@@ -159,7 +157,7 @@ function ConfigFields({ config, siteId }: { config: SiteConfigView; siteId: numb
             >
               {thresholdInvalid
                 ? "Tiene que ser un número mayor que 0."
-                : "Vacío usa τ global (P99 del error benigno). Un valor más alto detecta menos; uno más bajo, más."}
+                : `Vacío usa τa global (P90 del error benigno). Un valor más alto alerta menos; uno más bajo, más. El bloqueo arranca en τb = ${formatThreshold(BLOCK_THRESHOLD)} (P99,9) o en 3 veces este umbral, si es mayor.`}
             </p>
           </div>
 
@@ -169,17 +167,13 @@ function ConfigFields({ config, siteId }: { config: SiteConfigView; siteId: numb
             <p className="text-xs text-muted-foreground">Fija en el backend; solo lectura.</p>
           </div>
 
-          <PendingFeature
-            title="Suspender respuesta activa si el enlace está degradado"
-            note="Hoy el backend siempre suspende la respuesta con el enlace degradado; todavía no es configurable."
-          >
-            <div className="flex gap-2">
-              <Button size="sm">Sí</Button>
-              <Button size="sm" variant="outline">
-                No
-              </Button>
-            </div>
-          </PendingFeature>
+          <div className="flex flex-col gap-1">
+            <Label>Enlace degradado</Label>
+            <p className="text-xs text-muted-foreground">
+              Si el sensor informa el enlace degradado, el bloqueo se suspende y la detección sigue: se evita cortar tráfico
+              legítimo por un problema de conectividad.
+            </p>
+          </div>
         </CardContent>
       </Card>
 
@@ -248,45 +242,6 @@ function ConfigFields({ config, siteId }: { config: SiteConfigView; siteId: numb
             <p className="text-xs text-muted-foreground">
               {devices.length} de {MAX_KNOWN_DEVICES} rangos
             </p>
-            <PendingFeature note="Descripción por rango (ej. “Controlador fiscal”): el backend guarda solo el CIDR." />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              Destinatarios por severidad
-              <Badge variant="outline" className="border-medium/30 bg-medium/12 text-medium-foreground">
-                pendiente
-              </Badge>
-            </CardTitle>
-            <CardDescription>RF-08: ruteo de notificaciones por sitio. Todavía no existe en el backend.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <PendingFeature>
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-muted-foreground">
-                    <th className="py-1 font-medium">Severidad</th>
-                    <th className="py-1 font-medium">Notificar a</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td className="py-1">Crítica</td>
-                    <td className="py-1">—</td>
-                  </tr>
-                  <tr>
-                    <td className="py-1">Alta</td>
-                    <td className="py-1">—</td>
-                  </tr>
-                  <tr>
-                    <td className="py-1">Advertencia</td>
-                    <td className="py-1">—</td>
-                  </tr>
-                </tbody>
-              </table>
-            </PendingFeature>
           </CardContent>
           <CardFooter className="flex flex-col items-stretch gap-3">
             {saveError && (

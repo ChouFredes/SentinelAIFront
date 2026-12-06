@@ -177,11 +177,37 @@ export const siteSummarySchema = z.object({
 })
 export type SiteSummary = z.infer<typeof siteSummarySchema>
 
-/** GET /sensors/{sensor_id}/flows?limit=20 (RF-06) */
+/**
+ * GET /sensors/{sensor_id}/recent-flows?limit=20 (RF-06, rama 100): últimos flujos
+ * del log de tráfico local, más reciente primero. Solo características, nunca la carga útil.
+ */
+export const recentFlowViewSchema = z.object({
+  timestamp: isoDate.nullable().optional(),
+  source_ip: z.string().nullable().optional(),
+  destination_ip: z.string().nullable().optional(),
+  destination_port: z.number().int().nullable().optional(),
+  mse_score: z.number().nullable().optional(),
+  anomaly: z.boolean().nullable().optional(),
+  critical: z.boolean().nullable().optional(),
+  severity: z.enum(["normal", "warning", "high", "critical"]).nullable().optional(),
+  features: z.record(z.string(), z.unknown()).default({}),
+})
+export const recentFlowsViewSchema = z.object({
+  sensor_id: z.number().int(),
+  site_id: z.number().int(),
+  count: z.number().int(),
+  flows: z.array(recentFlowViewSchema),
+})
+export type RecentFlowsView = z.infer<typeof recentFlowsViewSchema>
+
+/** Lo que el BFF entrega al panel por cada flujo (GET /api/sensors/{id}/flows). */
 export const flowSampleSchema = z.object({
-  source_ip: z.string(),
-  destination_ip: z.string(),
-  destination_port: z.number().int(),
+  timestamp: z.string().nullable().optional(),
+  source_ip: z.string().nullable(),
+  destination_ip: z.string().nullable(),
+  destination_port: z.number().int().nullable(),
+  mse_score: z.number().nullable().optional(),
+  severity: z.enum(["normal", "warning", "high", "critical"]).nullable().optional(),
   features: z.record(z.string(), z.number()),
 })
 export type FlowSample = z.infer<typeof flowSampleSchema>

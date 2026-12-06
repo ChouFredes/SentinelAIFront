@@ -18,7 +18,6 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { PageHeader } from "@/components/page-header"
-import { PendingFeature } from "@/components/pending-feature"
 import { QueryState } from "@/components/query-state"
 import { SeverityBadge } from "@/components/severity-badge"
 import { SimpleSelect } from "@/components/simple-select"
@@ -214,7 +213,7 @@ export default function DispositivosPage() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        render={<Link href={`/alertas?ip=${encodeURIComponent(g.ip)}&periodo=all`} />}
+                        nativeButton={false} render={<Link href={`/alertas?ip=${encodeURIComponent(g.ip)}&periodo=all`} />}
                       >
                         Ver alertas
                       </Button>
@@ -227,8 +226,6 @@ export default function DispositivosPage() {
           </Table>
         </div>
       </QueryState>
-
-      <PendingFeature note="Nombre del dispositivo y estados Nuevo / Aprobado / Sospechoso: el backend todavía no tiene la entidad dispositivo; hoy solo se agrupan las alertas por IP." />
     </div>
   )
 }

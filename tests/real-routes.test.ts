@@ -18,12 +18,11 @@ async function nextRequest(url: string) {
 }
 
 describe("BACKEND_SUPPORT", () => {
-  it("los endpoints nuevos del backend están habilitados y flows sigue siendo mock", async () => {
+  it("todos los endpoints del panel están habilitados, flows incluido (rama 100)", async () => {
     const { BACKEND_SUPPORT } = await import("@/lib/server/backend-support")
-    for (const key of ["health", "alerts", "alertDetail", "siteConfig", "telemetry", "revert", "sites", "siteSensors", "mitigationEvents", "quarantines"] as const) {
+    for (const key of ["health", "alerts", "alertDetail", "siteConfig", "telemetry", "revert", "sites", "siteSensors", "mitigationEvents", "quarantines", "flows"] as const) {
       expect(BACKEND_SUPPORT[key], key).toBe(true)
     }
-    expect(BACKEND_SUPPORT.flows).toBe(false)
   })
 
   it("shouldMock: con mocks todo es mock; en modo real solo lo que falta", async () => {
@@ -36,7 +35,7 @@ describe("BACKEND_SUPPORT", () => {
     expect(support.shouldMock("sites")).toBe(false)
     expect(support.shouldMock("quarantines")).toBe(false)
     expect(support.shouldMock("alertDetail")).toBe(false)
-    expect(support.shouldMock("flows")).toBe(true)
+    expect(support.shouldMock("flows")).toBe(false)
   })
 })
 

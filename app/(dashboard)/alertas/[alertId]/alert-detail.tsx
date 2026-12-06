@@ -12,7 +12,6 @@ import { AlertFlags } from "@/components/alert-flags"
 import { AlertStateBadge } from "@/components/alert-state-badge"
 import { Countdown, useNow } from "@/components/countdown"
 import { PageHeader } from "@/components/page-header"
-import { PendingFeature } from "@/components/pending-feature"
 import { QueryState } from "@/components/query-state"
 import { RevertQuarantineButton } from "@/components/revert-quarantine-button"
 import { ScoreBar } from "@/components/score-bar"
@@ -22,9 +21,10 @@ import { ApiError } from "@/lib/api/client"
 import { useAlert, useMitigationEvents, useQuarantines, useSiteConfig, useSiteSensors } from "@/lib/api/queries"
 import type { AlertView, MitigationEvent } from "@/lib/api/schemas"
 import {
+  ALERT_THRESHOLD,
   QUARANTINE_SECONDS,
-  TAU,
   alertReason,
+  criticalThreshold,
   deriveAlertState,
   findActiveQuarantine,
   findCoveringApply,
@@ -32,7 +32,7 @@ import {
   mitigationActor,
   reasonLabel,
 } from "@/lib/domain"
-import { formatDateTime, formatMse, formatTau, formatTime, parseIso } from "@/lib/format"
+import { formatDateTime, formatMse, formatThreshold, formatTime, parseIso } from "@/lib/format"
 
 interface HistoryRow {
   key: string
@@ -140,7 +140,7 @@ export function AlertDetail({ alertId }: { alertId: number }) {
     return (
       <div className="flex flex-col items-start gap-3">
         <PageHeader title={`Alerta #${alertId}`} description="No encontramos esa alerta. Puede ser muy antigua o el enlace es incorrecto." />
-        <Button variant="outline" render={<Link href="/alertas" />}>
+        <Button variant="outline" nativeButton={false} render={<Link href="/alertas" />}>
           <ArrowLeft data-icon="inline-start" />
           Volver a Alertas
         </Button>
@@ -151,7 +151,7 @@ export function AlertDetail({ alertId }: { alertId: number }) {
   const siteNameOf = (id: number) => sites.find((s) => s.id === id)?.name ?? `Sitio ${id}`
   const siteName = alert ? siteNameOf(alert.site_id) : ""
   const sensorName = alert ? (sensors.data?.find((s) => s.sensor_id === alert.sensor_id)?.name ?? `sensor ${alert.sensor_id}`) : ""
-  const threshold = config.data?.custom_mse_threshold ?? TAU
+  const threshold = config.data?.custom_mse_threshold ?? ALERT_THRESHOLD
   const quarantine = alert ? findActiveQuarantine(alert, quarantines.data ?? [], now) : undefined
   const state = alert ? deriveAlertState(alert, quarantines.data ?? [], events.data ?? []) : undefined
 
@@ -200,7 +200,7 @@ export function AlertDetail({ alertId }: { alertId: number }) {
                       {alert.destination_ip}:{alert.destination_port}
                     </Field>
                     <Field label="Score (MSE)">{formatMse(alert.mse_score)}</Field>
-                    <Field label="Umbral del sitio">{formatTau(threshold)}</Field>
+                    <Field label="Umbral de alerta">{formatThreshold(threshold)}</Field>
                     <Field label="Severidad">
                       <SeverityBadge severity={alert.severity} />
                     </Field>
@@ -209,15 +209,9 @@ export function AlertDetail({ alertId }: { alertId: number }) {
                     <ScoreBar score={alert.mse_score} threshold={threshold} />
                     <p className="text-xs text-muted-foreground">
                       El MSE es {(alert.mse_score / threshold).toLocaleString("es-AR", { maximumFractionDigits: 1 })} veces el
-                      umbral{config.data?.custom_mse_threshold != null ? " propio del sitio" : " global (τ)"}. Las marcas indican el umbral del sitio y el umbral crítico (3 × el mayor entre τ global y el umbral del sitio).
+                      umbral de alerta{config.data?.custom_mse_threshold != null ? " propio del sitio" : " global (τa, P90)"}. Las marcas indican el umbral de alerta y el de bloqueo ({formatThreshold(criticalThreshold(config.data?.custom_mse_threshold))}: τb, P99,9, o 3 veces el umbral del sitio si es mayor). Escala logarítmica.
                     </p>
                   </div>
-                  <PendingFeature
-                    title="Características con mayor error de reconstrucción"
-                    note="El backend todavía no informa el error por característica."
-                  >
-                    <div className="h-28 rounded-md border border-dashed border-border bg-[repeating-linear-gradient(135deg,transparent,transparent_8px,var(--muted)_8px,var(--muted)_16px)]" />
-                  </PendingFeature>
                 </CardContent>
               </Card>
 
@@ -265,11 +259,6 @@ export function AlertDetail({ alertId }: { alertId: number }) {
                       </div>
                     </div>
                   )}
-                  <PendingFeature note="Marcar falso positivo todavía no existe en el backend.">
-                    <Button variant="outline" disabled>
-                      Marcar falso positivo
-                    </Button>
-                  </PendingFeature>
                 </CardContent>
               </Card>
             </div>

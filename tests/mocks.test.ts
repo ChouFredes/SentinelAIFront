@@ -201,22 +201,24 @@ describe("mocks cumplen los esquemas", () => {
     }
   })
 
-  it("las IP privadas con anomalía también se mitigan, y solo se excluyen las IP protegidas", () => {
+  it("las IP privadas críticas también se mitigan, y solo se excluyen las IP protegidas", () => {
     const mitigated = mockAlerts().filter((a) => a.mitigation_applied)
     expect(mitigated.some((a) => isPrivateIp(a.source_ip))).toBe(true)
     expect(mitigated.some((a) => !isPrivateIp(a.source_ip))).toBe(true)
     expect(mitigated.every((a) => isQuarantinable(a.source_ip))).toBe(true)
-    // Toda anomalía de un sitio con respuesta activa, sin enlace degradado y con IP aislable, se mitiga.
+    // Toda crítica de un sitio con respuesta activa, sin enlace degradado y con IP aislable, se mitiga;
+    // una alta (sobre τa pero bajo el umbral de bloqueo) nunca.
     const active = new Set(mockSites().filter((s) => s.config.active_response_enabled && !s.config.informative_only_mode).map((s) => s.id))
     for (const a of mockAlerts()) {
-      const expected = a.anomaly && active.has(a.site_id) && !a.link_degraded && isQuarantinable(a.source_ip)
+      const expected = a.severity === "critical" && active.has(a.site_id) && !a.link_degraded && isQuarantinable(a.source_ip)
       expect(a.mitigation_applied, `alerta #${a.id}`).toBe(expected)
     }
   })
 
-  it("solo una anomalía puede mitigarse, y nunca con modo informativo o enlace degradado", () => {
+  it("solo una crítica puede mitigarse, y nunca con modo informativo o enlace degradado", () => {
     for (const a of mockAlerts().filter((x) => x.mitigation_applied)) {
       expect(a.anomaly).toBe(true)
+      expect(a.severity).toBe("critical")
       expect(a.informative_only_mode).toBe(false)
       expect(a.link_degraded).toBe(false)
     }

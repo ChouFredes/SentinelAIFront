@@ -71,11 +71,11 @@ export default function DatosTransmitidosPage() {
       </div>
     </QueryState>
   )
-  // En modo real los flujos todavía no vienen del backend: la muestra es de ejemplo y se muestra deshabilitada.
+  // Solo si el backend no expone los flujos (anterior a la rama 100): la muestra queda deshabilitada.
   const sample = flowsPending ? (
     <PendingFeature
       title="Muestra de los últimos registros"
-      note="El backend todavía no expone los flujos: los registros son de ejemplo."
+      note="Este backend no expone los flujos recientes: los registros no están disponibles."
     >
       {sampleContent}
     </PendingFeature>
@@ -146,16 +146,10 @@ export default function DatosTransmitidosPage() {
         <Card>
           <CardHeader>
             <CardTitle>Muestra de los últimos registros recibidos</CardTitle>
-            <CardDescription>Tal como llegan al backend</CardDescription>
+            <CardDescription>Los últimos flujos del sensor, tal como quedaron en el log de tráfico del backend</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             {sample}
-            <PendingFeature
-              title="Volumen transmitido (últimas 24 h)"
-              note="El backend todavía no expone el volumen por hora; hoy solo informa el total de flujos."
-            >
-              <div className="h-28 rounded-md border border-dashed border-border bg-[repeating-linear-gradient(135deg,transparent,transparent_8px,var(--muted)_8px,var(--muted)_16px)]" />
-            </PendingFeature>
           </CardContent>
         </Card>
       </div>
