@@ -3,9 +3,9 @@ import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 
 /**
- * Algo que está en los wireframes pero el backend todavía no soporta
- * (ver docs/backend-pendiente.md). Se dibuja deshabilitado y con aviso; nunca
- * simula una escritura.
+ * Algo que el backend conectado no soporta. Hoy solo se usa si el backend es
+ * anterior a la rama 100 y no expone los flujos recientes (Datos transmitidos).
+ * Se dibuja deshabilitado y con aviso; nunca simula una escritura.
  */
 export function PendingBadge({ className }: { className?: string }) {
   return (

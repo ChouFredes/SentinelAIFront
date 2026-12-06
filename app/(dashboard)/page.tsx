@@ -20,8 +20,8 @@ import { TopOrigins } from "@/components/top-origins"
 import { AnomalyAreaChart } from "@/components/charts/anomaly-area-chart"
 import { SeverityBarChart } from "@/components/charts/severity-bar-chart"
 import { useAlerts, useHealth, useQuarantines, useSensorsOfSites, useSummaries } from "@/lib/api/queries"
-import { TAU, sensorStatus } from "@/lib/domain"
-import { formatInt, formatTau } from "@/lib/format"
+import { ALERT_THRESHOLD, criticalThreshold, sensorStatus } from "@/lib/domain"
+import { formatInt, formatThreshold } from "@/lib/format"
 import { mergeSummaries } from "@/lib/summary-utils"
 
 const HOURS = 24
@@ -50,7 +50,7 @@ export default function ResumenPage() {
   const health = useHealth()
 
   const online = sensors.filter((s) => sensorStatus(s) !== "offline").length
-  const threshold = current?.config.custom_mse_threshold ?? TAU
+  const threshold = current?.config.custom_mse_threshold ?? ALERT_THRESHOLD
 
   return (
     <div className="flex flex-col gap-6">
@@ -58,9 +58,13 @@ export default function ResumenPage() {
         title={current ? current.name : "Todos los sitios"}
         description={
           <>
-            Detección de anomalías con autoencoder no supervisado. Umbral de reconstrucción{" "}
-            <span className="font-mono text-foreground">τ = {formatTau(threshold)}</span>
-            {current?.config.custom_mse_threshold != null && " (propio del sitio)"}.
+            Detección de anomalías con autoencoder no supervisado. Alerta desde{" "}
+            <span className="font-mono text-foreground">τa = {formatThreshold(threshold)}</span>
+            {current?.config.custom_mse_threshold != null && " (propio del sitio)"}; bloqueo desde{" "}
+            <span className="font-mono text-foreground">
+              τb = {formatThreshold(criticalThreshold(current?.config.custom_mse_threshold))}
+            </span>
+            .
           </>
         }
         badges={

@@ -31,7 +31,7 @@ export function RecentAlertsList({
         <CardTitle>{title}</CardTitle>
         <CardDescription>{description}</CardDescription>
         <CardAction>
-          <Button variant="outline" size="sm" render={<Link href="/alertas" />}>
+          <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/alertas" />}>
             Ver todas
             <ChevronRight data-icon="inline-end" />
           </Button>

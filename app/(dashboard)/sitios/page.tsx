@@ -8,8 +8,8 @@ import { PageHeader } from "@/components/page-header"
 import { QueryState } from "@/components/query-state"
 import { SensorStatusBadge } from "@/components/sensors-card"
 import { useSites, useSiteSensors } from "@/lib/api/queries"
-import { formatTau } from "@/lib/format"
-import { TAU } from "@/lib/domain"
+import { formatThreshold } from "@/lib/format"
+import { ALERT_THRESHOLD } from "@/lib/domain"
 import type { SiteView } from "@/lib/api/schemas"
 
 function SiteCard({ site }: { site: SiteView }) {
@@ -39,10 +39,10 @@ function SiteCard({ site }: { site: SiteView }) {
           </div>
           <dl className="grid grid-cols-2 gap-2 text-sm">
             <div>
-              <dt className="text-xs text-muted-foreground">Umbral MSE</dt>
+              <dt className="text-xs text-muted-foreground">Umbral de alerta</dt>
               <dd className="font-mono">
-                {formatTau(config.custom_mse_threshold ?? TAU)}
-                {config.custom_mse_threshold === null && <span className="text-muted-foreground"> (τ)</span>}
+                {formatThreshold(config.custom_mse_threshold ?? ALERT_THRESHOLD)}
+                {config.custom_mse_threshold === null && <span className="text-muted-foreground"> (τa)</span>}
               </dd>
             </div>
             <div>

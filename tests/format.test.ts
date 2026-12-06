@@ -4,6 +4,7 @@ import {
   formatDateTime,
   formatDestination,
   formatMse,
+  formatThreshold,
   formatMseOrDash,
   formatShortDateTime,
   formatTime,
@@ -25,7 +26,9 @@ describe("format", () => {
   })
 
   it("formatea MSE con coma", () => {
-    expect(formatMse(0.0184)).toBe("0,01840")
+    expect(formatMse(0.0184)).toBe("0,0184")
+    expect(formatMse(4.122895188629627e-5)).toBe("0,0000412")
+    expect(formatThreshold(0.0014348300639540836)).toBe("0,00143")
   })
 
   it("cuenta regresiva", () => {
@@ -46,8 +49,8 @@ describe("campos que pueden venir nulos", () => {
   })
 
   it("formatMseOrDash", () => {
-    expect(formatMseOrDash(0.0184)).toBe("0,01840")
-    expect(formatMseOrDash(0)).toBe("0,00000")
+    expect(formatMseOrDash(0.0184)).toBe("0,0184")
+    expect(formatMseOrDash(0)).toBe("0")
     expect(formatMseOrDash(null)).toBe("—")
     expect(formatMseOrDash(undefined)).toBe("—")
   })

@@ -31,7 +31,7 @@ import { downloadFile, toCsv } from "@/lib/csv"
 import {
   ALERT_STATE_LABEL,
   SEVERITY_LABEL,
-  TAU,
+  ALERT_THRESHOLD,
   deriveAlertState,
   findActiveQuarantine,
   type AlertState,
@@ -138,7 +138,7 @@ export function AlertsView() {
 
   const siteName = React.useCallback((id: number) => sites.find((s) => s.id === id)?.name ?? `Sitio ${id}`, [sites])
   const thresholdOf = React.useCallback(
-    (id: number) => sites.find((s) => s.id === id)?.config.custom_mse_threshold ?? TAU,
+    (id: number) => sites.find((s) => s.id === id)?.config.custom_mse_threshold ?? ALERT_THRESHOLD,
     [sites],
   )
 
@@ -325,7 +325,7 @@ export function AlertsView() {
                           variant="outline"
                           size="icon-sm"
                           title="Ver detalle"
-                          render={<Link href={`/alertas/${alert.id}`} aria-label={`Ver alerta ${alert.id}`} />}
+                          nativeButton={false} render={<Link href={`/alertas/${alert.id}`} aria-label={`Ver alerta ${alert.id}`} />}
                         >
                           <Eye />
                         </Button>

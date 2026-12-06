@@ -3,7 +3,8 @@ import {
   HEARTBEAT_TIMEOUT_MS,
   ALERT_STATE_LABEL,
   QUARANTINE_MATCH_WINDOW_MS,
-  TAU,
+  ALERT_THRESHOLD,
+  BLOCK_THRESHOLD,
   alertReason,
   criticalThreshold,
   deriveAlertState,
@@ -203,28 +204,32 @@ describe("sensorStatus", () => {
   })
 })
 
+describe("umbrales por defecto", () => {
+  it("τa es el P90 y τb el P99,9 del error benigno, como en el backend (rama 90)", () => {
+    expect(ALERT_THRESHOLD).toBe(4.122895188629627e-5)
+    expect(BLOCK_THRESHOLD).toBe(0.0014348300639540836)
+  })
+})
+
 describe("criticalThreshold", () => {
-  it("sin umbral propio es 3τ", () => {
-    expect(criticalThreshold(null)).toBeCloseTo(3 * TAU, 12)
-    expect(criticalThreshold(undefined)).toBeCloseTo(3 * TAU, 12)
+  it("sin umbral propio es τb", () => {
+    expect(criticalThreshold(null)).toBe(BLOCK_THRESHOLD)
+    expect(criticalThreshold(undefined)).toBe(BLOCK_THRESHOLD)
   })
 
-  it("con umbral propio mayor que τ es 3 veces ese umbral", () => {
-    expect(criticalThreshold(0.0004)).toBeCloseTo(0.0012, 12)
+  it("con umbral propio cuyo triple supera τb, es 3 veces ese umbral", () => {
+    expect(criticalThreshold(0.001)).toBeCloseTo(0.003, 12)
   })
 
-  it("con umbral propio menor que τ manda 3τ", () => {
-    expect(criticalThreshold(0.0001)).toBeCloseTo(3 * TAU, 12)
-  })
-
-  it("con umbral propio igual a τ es 3τ", () => {
-    expect(criticalThreshold(TAU)).toBeCloseTo(3 * TAU, 12)
+  it("con umbral propio cuyo triple no llega a τb, manda τb", () => {
+    expect(criticalThreshold(0.0004)).toBe(BLOCK_THRESHOLD)
+    expect(criticalThreshold(ALERT_THRESHOLD)).toBe(BLOCK_THRESHOLD)
   })
 })
 
 describe("alertReason", () => {
   it("critical y high", () => {
-    expect(alertReason(alert({ severity: "critical" }))).toBe("MSE ≥ máx(3τ, 3 × umbral del sitio)")
+    expect(alertReason(alert({ severity: "critical" }))).toBe("MSE ≥ umbral de bloqueo (τb o 3 × umbral del sitio)")
     expect(alertReason(alert({ severity: "high" }))).toBe("MSE sobre el umbral del sitio")
   })
 

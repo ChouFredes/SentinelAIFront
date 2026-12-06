@@ -48,14 +48,17 @@ export function formatTime(iso: string): string {
   return time.format(parseIso(iso))
 }
 
-/** MSE con 5 decimales y coma: "0,01840". */
+/**
+ * MSE con 3 cifras significativas y coma: "0,0184", "0,0000412". Los valores van
+ * de 10⁻⁵ a 10⁻², así que un número fijo de decimales borra los chicos.
+ */
 export function formatMse(n: number): string {
-  return n.toLocaleString("es-AR", { minimumFractionDigits: 5, maximumFractionDigits: 5 })
+  return n.toLocaleString("es-AR", { maximumSignificantDigits: 3 })
 }
 
-/** Umbral τ con 6 decimales: "0,000308". */
-export function formatTau(n: number): string {
-  return n.toLocaleString("es-AR", { minimumFractionDigits: 6, maximumFractionDigits: 6 })
+/** Umbral MSE, con el mismo formato que el score para poder compararlos: "0,0000412", "0,00143". */
+export function formatThreshold(n: number): string {
+  return formatMse(n)
 }
 
 /** MSE o "—" cuando el evento no lo trae. */

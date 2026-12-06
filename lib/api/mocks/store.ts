@@ -3,7 +3,7 @@
 // SENTINEL_USE_MOCKS=true. PUT config y revert mutan este estado, así que la demo
 // reacciona; en Vercel se reinicia con cada instancia fría.
 import { ipInCidrs, isPrivateIp, isQuarantinable, normalizeCidr, MAX_KNOWN_DEVICES } from "@/lib/cidr"
-import { QUARANTINE_SECONDS, criticalThreshold, effectiveThreshold } from "@/lib/domain"
+import { ALERT_THRESHOLD, QUARANTINE_SECONDS, criticalThreshold, effectiveThreshold } from "@/lib/domain"
 import { BackendError } from "@/lib/server/errors"
 import type {
   AdminQuarantineView,
@@ -99,7 +99,7 @@ function initialConfigs(): Map<number, SiteConfigView> {
   return new Map<number, SiteConfigView>([
     [1, { site_id: 1, custom_mse_threshold: null, active_response_enabled: true, informative_only_mode: false, known_devices: ["192.168.1.0/27"] }],
     [2, { site_id: 2, custom_mse_threshold: null, active_response_enabled: false, informative_only_mode: true, known_devices: ["192.168.2.0/27", "192.168.2.9/32"] }],
-    [3, { site_id: 3, custom_mse_threshold: 0.0004, active_response_enabled: true, informative_only_mode: false, known_devices: ["192.168.3.0/27"] }],
+    [3, { site_id: 3, custom_mse_threshold: 0.0001, active_response_enabled: true, informative_only_mode: false, known_devices: ["192.168.3.0/27"] }],
   ])
 }
 
@@ -117,7 +117,7 @@ function severityOf(mse: number, customThreshold: number | null): Severity {
 /**
  * MSE de una alerta nueva. Sin anomalía solo se genera cuando hay un motivo para
  * que la alerta exista (`warningPossible`: dispositivo no reconocido o enlace
- * degradado); si no, siempre es anomalía: high (~55 %) o critical.
+ * degradado); si no, siempre es anomalía: high (~55 %) o critical (la única que se bloquea).
  */
 function randomMse(rng: () => number, customThreshold: number | null, warningPossible: boolean): number {
   const threshold = effectiveThreshold(customThreshold)
@@ -163,11 +163,12 @@ function createAlert(st: Store, a: NewAlert): AlertView {
   const mse = a.mse ?? randomMse(st.rng, custom, !a.forceAnomaly && (unrecognized || linkDegraded))
   const anomaly = mse > effectiveThreshold(custom)
   const severity = severityOf(mse, custom)
-  // Respuesta activa como en /ingest: solo ante anomalía, con respuesta habilitada y sin
-  // modo informativo ni enlace degradado. Las IP privadas también se aíslan (solo se
-  // excluyen loopback, multicast, link-local e IPv6). Una advertencia nunca dispara cuarentena.
+  // Respuesta activa como en /ingest: solo ante severidad crítica (MSE ≥ umbral de bloqueo),
+  // con respuesta habilitada y sin modo informativo ni enlace degradado. Las IP privadas también
+  // se aíslan (solo se excluyen loopback, multicast, link-local e IPv6). Una alta o una
+  // advertencia nunca disparan cuarentena.
   const mitigated =
-    anomaly &&
+    severity === "critical" &&
     cfg.active_response_enabled &&
     !cfg.informative_only_mode &&
     !linkDegraded &&
@@ -518,16 +519,16 @@ export function mockRevert(sourceIp: string, siteId?: number): ManualReversionRe
 }
 
 /**
- * Muestra de ejemplo de flujos (RF-06). Con mocks solo existen los sensores simulados; con el
- * backend real (que todavía no expone los flujos) la muestra es de ejemplo para cualquier sensor
- * real, así que `anySensor` evita el 404 para ids que no están en los datos simulados.
+ * Últimos flujos de un sensor simulado (RF-06), con la forma que el BFF arma a partir de
+ * GET /sensors/{id}/recent-flows: más reciente primero, tráfico normal (bajo τa).
  */
-export function mockFlows(sensorId: number, limit = 20, anySensor = false): FlowSample[] {
+export function mockFlows(sensorId: number, limit = 20): FlowSample[] {
   const sensor = SENSORS.find((s) => s.sensor_id === sensorId)
-  if (!sensor && !anySensor) throw new BackendError(404, "Sensor no encontrado")
-  const siteId = sensor?.site_id ?? 1
+  if (!sensor) throw new BackendError(404, "Sensor no encontrado")
+  const siteId = sensor.site_id
   const rng = makeRng(sensorId * 7919)
-  return Array.from({ length: limit }, () => {
+  const now = Date.now()
+  return Array.from({ length: limit }, (_, i) => {
     const pkts = 1 + Math.floor(rng() * 40)
     const features: Record<string, number> = {}
     for (const name of FEATURE_NAMES) {
@@ -536,9 +537,12 @@ export function mockFlows(sensorId: number, limit = 20, anySensor = false): Flow
     features["Total Fwd Packets"] = pkts
     features["Total Backward Packets"] = Math.max(1, Math.floor(pkts * (0.4 + rng() * 0.8)))
     return {
+      timestamp: iso(now - i * 1_500 - Math.floor(rng() * 1_000)),
       source_ip: `192.168.${siteId}.${pick(rng, [3, 10, 14, 22, 33])}`,
       destination_ip: pick(rng, ["8.8.4.4", "52.96.1.18", "1.1.1.1", "142.250.78.14", `192.168.${siteId}.1`]),
       destination_port: pick(rng, [53, 443, 80, 123, 8080]),
+      mse_score: Number((ALERT_THRESHOLD * (0.05 + rng() * 0.6)).toPrecision(3)),
+      severity: "normal" as const,
       features,
     }
   })

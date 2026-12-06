@@ -6,11 +6,19 @@ import type {
 } from "@/lib/api/schemas"
 import { parseIso } from "@/lib/format"
 
-/** τ: umbral MSE global. */
-export const TAU = 0.000308
+/**
+ * τa: umbral de alerta global, P90 del error benigno de calibración (lunes de
+ * CIC-IDS2017). Una alerta es anomalía cuando MSE > umbral del sitio (o τa).
+ */
+export const ALERT_THRESHOLD = 4.122895188629627e-5
+/**
+ * τb: umbral de bloqueo global, P99,9 del error benigno. Desde acá la alerta es
+ * critical y, si el sitio tiene respuesta activa, dispara la cuarentena.
+ */
+export const BLOCK_THRESHOLD = 0.0014348300639540836
 /** Duración de la cuarentena por defecto, en segundos (solo lectura en la UI). */
 export const QUARANTINE_SECONDS = 60
-/** Una alerta es critical cuando MSE ≥ max(3τ, piso). */
+/** Con umbral propio del sitio, el corte crítico nunca queda a menos de 3 veces ese umbral. */
 export const CRITICAL_FACTOR = 3
 /**
  * Una alerta y la cuarentena (o el APPLY) que disparó se registran casi en el
@@ -19,15 +27,15 @@ export const CRITICAL_FACTOR = 3
 export const QUARANTINE_MATCH_WINDOW_MS = 2_000
 
 export function effectiveThreshold(customMseThreshold: number | null | undefined): number {
-  return customMseThreshold ?? TAU
+  return customMseThreshold ?? ALERT_THRESHOLD
 }
 
 /**
- * Umbral desde el que una alerta es critical, como en el backend:
- * max(3·τ global, 3·umbral del sitio). Con umbral propio por debajo de τ manda 3τ.
+ * Umbral desde el que una alerta es critical (y se bloquea), como en el backend:
+ * max(τb, 3 · umbral del sitio). Con el umbral por defecto manda τb.
  */
 export function criticalThreshold(customMseThreshold: number | null | undefined): number {
-  return Math.max(CRITICAL_FACTOR * TAU, CRITICAL_FACTOR * effectiveThreshold(customMseThreshold))
+  return Math.max(BLOCK_THRESHOLD, CRITICAL_FACTOR * effectiveThreshold(customMseThreshold))
 }
 
 export const SEVERITY_LABEL: Record<Severity, string> = {
@@ -77,7 +85,8 @@ export function deriveAlertState(
   // Informativo / suspendida solo tienen sentido para una anomalía: una advertencia
   // (sin anomalía) no tenía ninguna respuesta que bloquear ni suspender.
   if (alert.anomaly && alert.informative_only_mode) return "informative"
-  if (alert.anomaly && alert.link_degraded && !alert.mitigation_applied) return "suspended_link"
+  // Solo una crítica se habría bloqueado: una alta con enlace degradado no tenía nada que suspender.
+  if (alert.severity === "critical" && alert.link_degraded && !alert.mitigation_applied) return "suspended_link"
   if (alert.mitigation_applied) {
     const own = findOwnApply(alert, events)
     if (own) {
@@ -158,14 +167,14 @@ export function hasActiveQuarantine(
 }
 
 /**
- * Por qué existe la alerta, según /ingest: critical (mse ≥ umbral crítico), high
+ * Por qué existe la alerta, según /ingest: critical (mse ≥ umbral de bloqueo), high
  * (anomalía: mse > umbral del sitio) o warning (sin anomalía, la alerta existe
  * solo por dispositivo no reconocido y/o enlace degradado).
  */
 export function alertReason(
   alert: Pick<AlertView, "severity" | "unrecognized_device" | "link_degraded">,
 ): string {
-  if (alert.severity === "critical") return "MSE ≥ máx(3τ, 3 × umbral del sitio)"
+  if (alert.severity === "critical") return "MSE ≥ umbral de bloqueo (τb o 3 × umbral del sitio)"
   if (alert.severity === "high") return "MSE sobre el umbral del sitio"
   const causes = [
     alert.unrecognized_device && "dispositivo no reconocido",
@@ -252,7 +261,7 @@ export function sensorStatus(
   return s.last_link_degraded ? "link_degraded" : "online"
 }
 
-/** "0,0004" o "0.0004" → número; "" → null (usa τ global); inválido o ≤ 0 → undefined. */
+/** "0,0004" o "0.0004" → número; "" → null (usa τa global); inválido o ≤ 0 → undefined. */
 export function parseThreshold(raw: string): number | null | undefined {
   const t = raw.trim().replace(",", ".")
   if (t === "") return null
