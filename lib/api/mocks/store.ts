@@ -4,6 +4,7 @@
 // reacciona; en Vercel se reinicia con cada instancia fría.
 import { ipInCidrs, isPrivateIp, isQuarantinable, normalizeCidr, MAX_KNOWN_DEVICES } from "@/lib/cidr"
 import { ALERT_THRESHOLD, QUARANTINE_SECONDS, criticalThreshold, effectiveThreshold } from "@/lib/domain"
+import { MAX_ALERT_EMAIL_RECIPIENTS, normalizeEmail } from "@/lib/email"
 import { BackendError } from "@/lib/server/errors"
 import type {
   AdminQuarantineView,
@@ -97,9 +98,9 @@ const iso = (ms: number) => new Date(ms).toISOString()
 
 function initialConfigs(): Map<number, SiteConfigView> {
   return new Map<number, SiteConfigView>([
-    [1, { site_id: 1, custom_mse_threshold: null, active_response_enabled: true, informative_only_mode: false, known_devices: ["192.168.1.0/27"] }],
-    [2, { site_id: 2, custom_mse_threshold: null, active_response_enabled: false, informative_only_mode: true, known_devices: ["192.168.2.0/27", "192.168.2.9/32"] }],
-    [3, { site_id: 3, custom_mse_threshold: 0.0001, active_response_enabled: true, informative_only_mode: false, known_devices: ["192.168.3.0/27"] }],
+    [1, { site_id: 1, custom_mse_threshold: null, active_response_enabled: true, informative_only_mode: false, known_devices: ["192.168.1.0/27"], email_alerts_enabled: true, alert_email_recipients: ["seguridad@deposito.example"] }],
+    [2, { site_id: 2, custom_mse_threshold: null, active_response_enabled: false, informative_only_mode: true, known_devices: ["192.168.2.0/27", "192.168.2.9/32"], email_alerts_enabled: true, alert_email_recipients: [] }],
+    [3, { site_id: 3, custom_mse_threshold: 0.0001, active_response_enabled: true, informative_only_mode: false, known_devices: ["192.168.3.0/27"], email_alerts_enabled: false, alert_email_recipients: ["it@sucursal.example"] }],
   ])
 }
 
@@ -415,6 +416,15 @@ export function mockUpdateSiteConfig(siteId: number, update: SiteConfigUpdate): 
     if (bad) throw new BackendError(422, `CIDR inválido: ${bad}`)
     devices = update.known_devices
   }
+  let recipients = cfg.alert_email_recipients
+  if (update.alert_email_recipients) {
+    if (update.alert_email_recipients.length > MAX_ALERT_EMAIL_RECIPIENTS) {
+      throw new BackendError(422, `alert_email_recipients admite hasta ${MAX_ALERT_EMAIL_RECIPIENTS} correos`)
+    }
+    const badEmail = update.alert_email_recipients.find((e) => normalizeEmail(e) === null)
+    if (badEmail) throw new BackendError(422, `Correo inválido: ${badEmail}`)
+    recipients = update.alert_email_recipients.map((e) => normalizeEmail(e)!)
+  }
   const next: SiteConfigView = {
     ...cfg,
     custom_mse_threshold:
@@ -422,6 +432,8 @@ export function mockUpdateSiteConfig(siteId: number, update: SiteConfigUpdate): 
     active_response_enabled: update.active_response_enabled ?? cfg.active_response_enabled,
     informative_only_mode: update.informative_only_mode ?? cfg.informative_only_mode,
     known_devices: devices,
+    email_alerts_enabled: update.email_alerts_enabled ?? cfg.email_alerts_enabled,
+    alert_email_recipients: recipients,
   }
   st.configs.set(siteId, next)
   return next

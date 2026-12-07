@@ -43,6 +43,7 @@ export const sensorTelemetryViewSchema = z.object({
 export type SensorTelemetryView = z.infer<typeof sensorTelemetryViewSchema>
 
 export const MAX_KNOWN_DEVICES = 512
+export const MAX_ALERT_EMAIL_RECIPIENTS = 20
 
 export const siteConfigViewSchema = z.object({
   site_id: z.number().int(),
@@ -50,6 +51,10 @@ export const siteConfigViewSchema = z.object({
   active_response_enabled: z.boolean(),
   informative_only_mode: z.boolean(),
   known_devices: z.array(z.string()), // CIDRs
+  // Avisos por correo (rama 100-email). Opcionales: si el backend todavía no los expone,
+  // la pantalla de Configuración no muestra la sección.
+  email_alerts_enabled: z.boolean().optional(),
+  alert_email_recipients: z.array(z.string()).optional(),
 })
 export type SiteConfigView = z.infer<typeof siteConfigViewSchema>
 
@@ -60,6 +65,8 @@ export const siteConfigUpdateSchema = z
     active_response_enabled: z.boolean().optional(),
     informative_only_mode: z.boolean().optional(),
     known_devices: z.array(z.string()).max(MAX_KNOWN_DEVICES).optional(),
+    email_alerts_enabled: z.boolean().optional(),
+    alert_email_recipients: z.array(z.string()).max(MAX_ALERT_EMAIL_RECIPIENTS).optional(),
   })
   .strict()
   .refine((v) => Object.values(v).some((x) => x !== undefined), {

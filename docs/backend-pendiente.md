@@ -31,7 +31,16 @@ Notas de contrato que el panel respeta:
 |---|---|---|
 | `GET /sites/{site_id}/summary?hours=24` | `SiteSummary`: `total_alerts`, `by_severity`, `by_hour[]`, `top_sources[]`, `flows_analyzed` | Se calcula en `lib/server/summary.ts` con las alertas del período (desde `since`, paginadas por `before_id`, tope de 5000 filas) y la suma de `flow_count` de los sensores |
 
-Los destinatarios de notificaciones por severidad salieron del alcance de la tesis final: el panel no los muestra.
+### Avisos por correo (rama `100-email`, en curso)
+
+`GET`/`PUT /sites/{site_id}/config` suman dos campos:
+
+| Campo | Tipo | Reglas que asume el panel |
+|---|---|---|
+| `email_alerts_enabled` | `bool` | Default `true`. En el PUT, `null` → 422 (igual que los otros bool). |
+| `alert_email_recipients` | `list[str]` | Default `[]`. Correos normalizados (trim + minúsculas), sin duplicados, máximo 20. En el PUT, `null` → 422; lista vacía permitida (no se envía nada). Correo inválido → 422 con el correo en el `detail`. |
+
+El panel los trata como opcionales: si el `GET` no los trae (backend sin la rama), la sección «Avisos por correo» de Configuración no se muestra y el PUT nunca los envía. La cuenta emisora y su contraseña quedan solo en el backend. Telegram sigue global y no se configura desde el panel.
 
 ## Cosas de los wireframes que no se muestran
 
