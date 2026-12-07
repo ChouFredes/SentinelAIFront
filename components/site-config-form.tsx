@@ -8,13 +8,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { QueryState } from "@/components/query-state"
+import { useRuntime } from "@/components/runtime-provider"
 import { ApiError } from "@/lib/api/client"
 import { useSiteConfig, useUpdateSiteConfig } from "@/lib/api/queries"
 import type { SiteConfigUpdate, SiteConfigView } from "@/lib/api/schemas"
 import { CIDR_ERROR_MESSAGE, MAX_KNOWN_DEVICES, normalizeCidr, validateNewCidr } from "@/lib/cidr"
 import { EMAIL_ERROR_MESSAGE, MAX_ALERT_EMAIL_RECIPIENTS, normalizeEmail, validateNewEmail } from "@/lib/email"
-import { ALERT_THRESHOLD, BLOCK_THRESHOLD, QUARANTINE_SECONDS, parseThreshold } from "@/lib/domain"
-import { formatThreshold } from "@/lib/format"
+import { ALERT_THRESHOLD, BLOCK_THRESHOLD, parseThreshold } from "@/lib/domain"
+import { formatDuration, formatThreshold } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 function Segmented<T extends string>({
@@ -60,6 +61,7 @@ function thresholdToText(v: number | null): string {
 
 function ConfigFields({ config, siteId }: { config: SiteConfigView; siteId: number }) {
   const update = useUpdateSiteConfig(siteId)
+  const { quarantineSeconds } = useRuntime()
   const [informative, setInformative] = React.useState(config.informative_only_mode)
   const [active, setActive] = React.useState(config.active_response_enabled)
   const [thresholdText, setThresholdText] = React.useState(thresholdToText(config.custom_mse_threshold))
@@ -191,12 +193,15 @@ function ConfigFields({ config, siteId }: { config: SiteConfigView; siteId: numb
                 <Label htmlFor="quarantine">Duración de la cuarentena</Label>
                 <Input
                   id="quarantine"
-                  value={`${QUARANTINE_SECONDS} s`}
+                  value={formatDuration(quarantineSeconds)}
                   readOnly
                   disabled
-                  className="max-w-24 font-mono"
+                  className="max-w-32 font-mono"
                 />
-                <p className="text-xs text-muted-foreground">Fija en el backend; solo lectura.</p>
+                <p className="text-xs text-muted-foreground">
+                  Se configura en el servidor; solo lectura. Al vencer, el bloqueo se levanta solo; antes, se puede
+                  revertir desde la consola.
+                </p>
               </div>
 
               <div className="flex flex-col gap-1">

@@ -56,7 +56,7 @@ Los wireframes dibujan algunas cosas que el backend no soporta. El panel no las 
 
 Otras decisiones de la pantalla:
 
-- **Duración de la cuarentena** (wf3): fija en 60 s, solo lectura.
+- **Duración de la cuarentena** (wf3): la define el backend con `SENTINEL_QUARANTINE_SECONDS` (60 s por defecto) y el panel la muestra en solo lectura. El backend no la expone en la API, así que en Vercel se carga la misma variable `SENTINEL_QUARANTINE_SECONDS` (si falta, 60). En el detalle de una cuarentena activa se calcula con `expires_at − quarantined_at`.
 - **Estado de la alerta** (wf1: "Cuarentena activa", "Revertida (manual)", "Suspendida: enlace degradado"): no es un campo; el front lo deriva de los flags de `AlertView`, las cuarentenas activas y `mitigation_events` (`lib/domain.ts → deriveAlertState`).
 
 ## Severidades y mitigación (semántica de `/ingest`, doble umbral desde la rama 90)

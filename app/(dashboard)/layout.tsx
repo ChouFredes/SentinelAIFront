@@ -8,9 +8,9 @@ import { getEnv } from "@/lib/server/env"
 export const dynamic = "force-dynamic"
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { useMocks } = getEnv()
+  const { useMocks, quarantineSeconds } = getEnv()
   return (
-    <RuntimeProvider value={{ mocks: useMocks, flowsPending: flowsPending(useMocks) }}>
+    <RuntimeProvider value={{ mocks: useMocks, flowsPending: flowsPending(useMocks), quarantineSeconds }}>
       <SiteProvider>
         <AppShell mocks={useMocks}>{children}</AppShell>
       </SiteProvider>

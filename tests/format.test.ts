@@ -3,6 +3,7 @@ import {
   formatCountdown,
   formatDateTime,
   formatDestination,
+  formatDuration,
   formatMse,
   formatThreshold,
   formatMseOrDash,
@@ -53,5 +54,14 @@ describe("campos que pueden venir nulos", () => {
     expect(formatMseOrDash(0)).toBe("0")
     expect(formatMseOrDash(null)).toBe("—")
     expect(formatMseOrDash(undefined)).toBe("—")
+  })
+})
+
+describe("formatDuration", () => {
+  it("segundos, minutos y mixto", () => {
+    expect(formatDuration(60)).toBe("60 s")
+    expect(formatDuration(90)).toBe("90 s")
+    expect(formatDuration(300)).toBe("5 min")
+    expect(formatDuration(600)).toBe("10 min")
   })
 })

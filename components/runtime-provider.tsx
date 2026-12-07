@@ -8,6 +8,8 @@ export interface RuntimeInfo {
   mocks: boolean
   /** Modo real, pero los flujos (RF-06) todavía son de ejemplo: el backend no los expone. */
   flowsPending: boolean
+  /** Duración de la cuarentena configurada en el backend (SENTINEL_QUARANTINE_SECONDS), en segundos. */
+  quarantineSeconds: number
 }
 
 const RuntimeContext = React.createContext<RuntimeInfo | null>(null)

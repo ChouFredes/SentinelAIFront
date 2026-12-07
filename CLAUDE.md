@@ -26,6 +26,7 @@ SENTINEL_ADMIN_TOKEN=...            # token admin en claro (el backend guarda su
 PANEL_PASSWORD=...
 SESSION_SECRET=...
 SENTINEL_USE_MOCKS=true
+SENTINEL_QUARANTINE_SECONDS=60       # opcional; igual al del backend, solo para mostrar la duración
 ```
 
 Nota de deploy: si el front está en Vercel, el FastAPI tiene que ser alcanzable desde internet (VPS, o un túnel tipo Cloudflare Tunnel desde la máquina donde corre). Coordinar con Facundo.

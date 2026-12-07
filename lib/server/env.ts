@@ -10,6 +10,8 @@ const envSchema = z
     PANEL_PASSWORD: z.string().min(1),
     SESSION_SECRET: z.string().min(32),
     SENTINEL_USE_MOCKS: z.preprocess(blank, z.enum(["true", "false"]).default("true")),
+    // Tiene que coincidir con SENTINEL_QUARANTINE_SECONDS del backend; solo se muestra.
+    SENTINEL_QUARANTINE_SECONDS: z.preprocess(blank, z.coerce.number().int().positive().default(60)),
   })
   .superRefine((env, ctx) => {
     if (env.SENTINEL_USE_MOCKS === "true") return
@@ -26,6 +28,7 @@ export interface Env {
   panelPassword: string
   sessionSecret: string
   useMocks: boolean
+  quarantineSeconds: number
 }
 
 let cached: Env | undefined
@@ -44,6 +47,7 @@ export function getEnv(): Env {
     panelPassword: e.PANEL_PASSWORD,
     sessionSecret: e.SESSION_SECRET,
     useMocks: e.SENTINEL_USE_MOCKS === "true",
+    quarantineSeconds: e.SENTINEL_QUARANTINE_SECONDS,
   }
   return cached
 }
