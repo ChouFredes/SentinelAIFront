@@ -125,3 +125,8 @@ export function formatHour(iso: string): string {
 export function formatDayHour(iso: string): string {
   return `${dayHour.format(parseIso(iso)).replace(",", "")} h`
 }
+
+/** Duración en segundos para mostrar: "60 s", "90 s", "5 min". */
+export function formatDuration(seconds: number): string {
+  return seconds >= 120 && seconds % 60 === 0 ? `${seconds / 60} min` : `${seconds} s`
+}

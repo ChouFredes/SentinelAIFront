@@ -72,6 +72,7 @@ export function restoreEnvironment() {
   Object.assign(process.env, { SENTINEL_USE_MOCKS: "true" })
   delete process.env.SENTINEL_API_URL
   delete process.env.SENTINEL_ADMIN_TOKEN
+  delete process.env.SENTINEL_QUARANTINE_SECONDS
   vi.resetModules()
 }
 

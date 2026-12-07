@@ -25,18 +25,24 @@ describe("flowsPending", () => {
 describe("layout del dashboard", () => {
   async function runtimeValue() {
     const { default: DashboardLayout } = await import("@/app/(dashboard)/layout")
-    const element = DashboardLayout({ children: null }) as unknown as { props: { value: { mocks: boolean; flowsPending: boolean } } }
+    const element = DashboardLayout({ children: null }) as unknown as { props: { value: { mocks: boolean; flowsPending: boolean; quarantineSeconds: number } } }
     return element.props.value
   }
 
   it("con mocks: todo simulado, sin aviso de flujos pendientes", async () => {
     useMockMode()
-    expect(await runtimeValue()).toEqual({ mocks: true, flowsPending: false })
+    expect(await runtimeValue()).toEqual({ mocks: true, flowsPending: false, quarantineSeconds: 60 })
   })
 
   it("en modo real: los flujos vienen del backend, sin aviso de pendiente", async () => {
     await useRealBackend({})
-    expect(await runtimeValue()).toEqual({ mocks: false, flowsPending: false })
+    expect(await runtimeValue()).toEqual({ mocks: false, flowsPending: false, quarantineSeconds: 60 })
+  })
+
+  it("muestra la duración de cuarentena configurada (SENTINEL_QUARANTINE_SECONDS)", async () => {
+    await useRealBackend({})
+    process.env.SENTINEL_QUARANTINE_SECONDS = "300"
+    expect((await runtimeValue()).quarantineSeconds).toBe(300)
   })
 })
 

@@ -22,7 +22,6 @@ import { useAlert, useMitigationEvents, useQuarantines, useSiteConfig, useSiteSe
 import type { AlertView, MitigationEvent } from "@/lib/api/schemas"
 import {
   ALERT_THRESHOLD,
-  QUARANTINE_SECONDS,
   alertReason,
   criticalThreshold,
   deriveAlertState,
@@ -32,7 +31,12 @@ import {
   mitigationActor,
   reasonLabel,
 } from "@/lib/domain"
-import { formatDateTime, formatMse, formatThreshold, formatTime, parseIso } from "@/lib/format"
+import { formatDateTime, formatDuration, formatMse, formatThreshold, formatTime, parseIso } from "@/lib/format"
+
+/** Duración real de la cuarentena según el backend (vence − aplicada), en segundos. */
+function quarantineDuration(q: { quarantined_at: string; expires_at: string }): number {
+  return Math.max(0, Math.round((parseIso(q.expires_at).getTime() - parseIso(q.quarantined_at).getTime()) / 1000))
+}
 
 interface HistoryRow {
   key: string
@@ -97,7 +101,7 @@ function buildHistory(
   rows.push({
     key: `e${apply.id}`,
     at: apply.occurred_at,
-    event: `APPLY: regla aplicada (${QUARANTINE_SECONDS} s)`,
+    event: "APPLY: regla aplicada",
     actor: mitigationActor(apply),
     reason: "anomalía, respuesta activa",
   })
@@ -221,7 +225,7 @@ export function AlertDetail({ alertId }: { alertId: number }) {
                   <CardTitle className="text-lg">
                     {quarantine ? (
                       <>
-                        Cuarentena {QUARANTINE_SECONDS} s · vence {formatTime(quarantine.expires_at)}
+                        Cuarentena {formatDuration(quarantineDuration(quarantine))} · vence {formatTime(quarantine.expires_at)}
                       </>
                     ) : (
                       "Sin acción vigente"
