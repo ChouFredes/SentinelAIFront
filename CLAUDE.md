@@ -89,7 +89,7 @@ Dominio útil para la UI (doble umbral, rama 90 en adelante): τa (umbral de ale
 Solo queda una cosa (detalle en `docs/backend-pendiente.md`):
 1. `GET /sites/{site_id}/summary?hours=24` → totales, alertas por hora, por severidad, top orígenes. No bloquea nada: el BFF lo calcula desde `/alerts` (con `since` y paginación por `before_id`) y los sensores del sitio.
 
-Los flujos recientes (RF-06) ya los expone el backend (`/sensors/{sensor_id}/recent-flows`, rama 100). Los destinatarios de notificaciones por severidad salieron del alcance de la tesis: el panel no los muestra.
+Los flujos recientes (RF-06) ya los expone el backend (`/sensors/{sensor_id}/recent-flows`, rama 100). Avisos por correo (rama `100-email` del backend): `SiteConfigView`/`SiteConfigUpdate` suman `email_alerts_enabled: bool` y `alert_email_recipients: string[]` (máx. 20). Son opcionales en el esquema: si el backend no los trae, Configuración oculta la sección. Detalle en `docs/backend-pendiente.md`.
 
 ## Pantallas (wireframes en `docs/wireframes/`)
 
